@@ -1,64 +1,90 @@
-import React, { useState } from "react";
-import { Bot, Send } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { CornerDownLeft, Loader2, Sparkles } from "lucide-react";
 import ChatMessage from "./ChatMessage";
 import ToolApproval from "./ToolApproval";
 
 export default function ChatPanel({
   messages,
   pendingApproval,
+  isLoading,
   onApproveTool,
   onRejectTool,
   onSendMessage,
 }) {
   const [inputText, setInputText] = useState("");
+  const timelineEndRef = useRef(null);
+
+  useEffect(() => {
+    timelineEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, pendingApproval, isLoading]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || isLoading) return;
     onSendMessage(inputText);
     setInputText("");
   };
 
   return (
-    <div className="h-full bg-[#12141f] border-l border-slate-800/80 flex flex-col">
+    <div className="h-full bg-[#0F1012] border-l border-white/[0.08] flex flex-col">
       {/* Header */}
-      <div className="h-10 border-b border-slate-800/80 px-4 flex items-center justify-between shrink-0 select-none">
+      <div className="h-9 border-b border-white/[0.08] px-3.5 flex items-center justify-between shrink-0 select-none">
         <div className="flex items-center gap-2">
-          <Bot className="w-4 h-4 text-purple-400" />
-          <span className="text-xs font-semibold text-white">AI Agent & Chat</span>
+          <Sparkles className="w-3.5 h-3.5 text-[#8A8F98]" />
+          <span className="text-xs font-medium text-[#F7F8F8]">AI Agent</span>
         </div>
+        <span className="font-mono text-[11px] text-[#62666D]">HITL</span>
       </div>
 
-      {/* Message Timeline */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-4">
+      {/* Activity Stream */}
+      <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
         {messages.map((msg, idx) => (
-          <ChatMessage key={idx} message={msg} />
+          <ChatMessage key={msg.id || idx} message={msg} />
         ))}
 
         {pendingApproval && pendingApproval.status === "pending" && (
-          <ToolApproval
-            command={pendingApproval.command}
-            onApprove={onApproveTool}
-            onReject={onRejectTool}
-          />
+          <div className="p-3">
+            <ToolApproval
+              command={pendingApproval.command}
+              toolName={pendingApproval.toolName}
+              diff={pendingApproval.diff}
+              onApprove={onApproveTool}
+              onReject={onRejectTool}
+            />
+          </div>
         )}
+
+        {isLoading && (
+          <div className="py-3 px-4 flex items-center gap-2 text-xs font-mono text-[#8A8F98]">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#62666D]" />
+            <span>Thinking...</span>
+          </div>
+        )}
+
+        <div ref={timelineEndRef} />
       </div>
 
-      {/* Input Field */}
-      <div className="p-3 border-t border-slate-800/80 bg-[#141622] shrink-0">
+      {/* Composer */}
+      <div className="p-3 border-t border-white/[0.08] bg-[#0F1012] shrink-0">
         <form
           onSubmit={handleSubmit}
-          className="flex items-center gap-2 bg-[#0d0e15] border border-slate-700/80 rounded-lg px-3 py-1.5 focus-within:border-indigo-500 transition"
+          className="flex items-center gap-2 bg-[#141518] border border-white/[0.08] focus-within:border-white/[0.2] rounded-md px-3 py-2 transition-colors duration-150"
         >
           <input
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder="Message the Agent..."
-            className="bg-transparent text-xs text-white placeholder-slate-500 outline-none flex-1"
+            placeholder="Ask CodePilot to inspect, edit, or run..."
+            className="bg-transparent text-xs text-[#F7F8F8] placeholder-[#62666D] outline-none flex-1 min-w-0"
           />
-          <button type="submit" className="text-indigo-400 hover:text-indigo-300 p-1">
-            <Send className="w-3.5 h-3.5" />
+          <button
+            type="submit"
+            disabled={!inputText.trim() || isLoading}
+            aria-label="Send message"
+            className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-[#08090A] px-1.5 py-0.5 font-mono text-[10px] text-[#62666D] hover:text-[#F7F8F8] hover:border-white/[0.15] transition-colors duration-150 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <span>Enter</span>
+            <CornerDownLeft className="w-2.5 h-2.5" />
           </button>
         </form>
       </div>

@@ -1,0 +1,11 @@
+services:
+  sandbox:
+    image: codepilot-sandbox
+    container_name: codepilot-runner
+    working_dir: /workspace
+    volumes:
+      - ../workspace:/workspace
+    command: tail -f /dev/null
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
